@@ -1,249 +1,253 @@
-# Credit Risk Modeling - End-to-End Data Science Project
+# Credit Risk Modeling
 
-A comprehensive machine learning project for credit risk prediction using German Credit Dataset. This project implements a complete MLOps pipeline with data preprocessing, feature engineering, model training, evaluation, and deployment using RNN (LSTM) architecture.
+![Python](https://img.shields.io/badge/Python-3.8%2B-blue)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-LSTM-orange)
+![FastAPI](https://img.shields.io/badge/FastAPI-Web%20API-green)
+![MLflow](https://img.shields.io/badge/MLflow-Experiment%20Tracking-blue)
+![DVC](https://img.shields.io/badge/DVC-Pipeline-purple)
+![License](https://img.shields.io/badge/License-MIT-yellow)
 
-![Credit Risk Analysis Overview](project_image/credit_risk_1.jpg)
+An end-to-end credit risk machine learning project that predicts whether a loan applicant is likely to repay or default. The repository combines data preprocessing, recurrent neural network training, experiment tracking, model evaluation, data version control, and FastAPI deployment.
 
-![Credit Risk Modeling Architecture](project_image/credit_risk_2.jpg)
+> **Current limitation:** the FastAPI implementation contains a mock prediction model and does not load the saved TensorFlow model. The mock is intended as a temporary fallback while TensorFlow model compatibility is resolved. The metrics below describe the latest recorded model evaluation, not the mock API.
 
-## 🎯 Project Overview
+## Table of Contents
 
-This project builds a robust credit risk prediction system that can assess the likelihood of loan default based on customer characteristics. The system uses a Recurrent Neural Network (LSTM) to predict credit risk and provides both programmatic API access and a user-friendly web interface.
+- [Project Overview](#project-overview)
+- [Dataset](#dataset)
+- [Repository Structure](#repository-structure)
+- [ML Pipeline](#ml-pipeline)
+- [Model](#model)
+- [Evaluation Results](#evaluation-results)
+- [Technology Stack](#technology-stack)
+- [Installation](#installation)
+- [Running the DVC Pipeline](#running-the-dvc-pipeline)
+- [Running the API](#running-the-api)
+- [API Endpoints](#api-endpoints)
+- [Configuration](#configuration)
+- [MLflow and Experiment Tracking](#mlflow-and-experiment-tracking)
+- [Known Limitations](#known-limitations)
+- [Development and Testing](#development-and-testing)
+- [Contributing](#contributing)
+- [License](#license)
 
-## 🏗️ Project Structure
+## Project Overview
 
-```
+This project classifies German credit applicants as **good** or **bad** credit risks using demographic and financial attributes. It includes:
+
+- reproducible data ingestion and train/test splitting;
+- missing-value handling and categorical feature encoding;
+- feature scaling and 24-timestep LSTM input preparation;
+- Optuna hyperparameter optimization;
+- TensorFlow/Keras model training;
+- MLflow experiment and model tracking;
+- DVC pipeline orchestration;
+- performance reports and visualizations;
+- a FastAPI web form and REST endpoint.
+
+## Dataset
+
+The project uses the German Credit Dataset through `notebooks/german_credit_data.csv`. The original data contains 1,000 records and 21 columns.
+
+| Category | Example features |
+|---|---|
+| Demographics | `Age`, `Sex`, `Job` |
+| Financial | `Credit amount`, `Duration`, `Saving accounts`, `Checking account` |
+| Housing | `Housing` |
+| Loan purpose | `Purpose` |
+| Target | `Risk`: `good` or `bad` |
+
+The pipeline splits the dataset into training and test sets, handles missing values, converts boolean features to numeric values, and maps the target to `good = 1` and `bad = 0`.
+
+## Repository Structure
+
+```text
 Credit-Risk-Modeling/
-├── data/                    # Data storage
-│   ├── raw/                  # Original datasets
-│   ├── interim/              # Intermediate processed data
-│   └── processed/            # Final processed features
-├── src/                      # Source code
-│   ├── data/                 # Data ingestion and preprocessing
-│   ├── features/            # Feature engineering
-│   ├── model/                # Model training and evaluation
-│   └── visualization/        # Data visualization utilities
-├── models/                   # Trained models and scalers
-├── notebooks/                # Jupyter notebooks for exploration
-├── fast_api/                 # FastAPI web application
-├── reports/                  # Generated reports and metrics
-├── docs/                     # Documentation
-└── logs/                     # Application logs
+├── config.yaml                 # TensorFlow model configuration
+├── params.yaml                 # DVC data and model parameters
+├── dvc.yaml                    # Reproducible pipeline definition
+├── mlflow_config.yaml          # MLflow settings
+├── dvc.lock                    # Locked pipeline dependencies and outputs
+├── requirements.txt            # Python dependencies
+├── setup.py                    # Local src package setup
+├── notebooks/
+│   ├── credit.ipynb            # Data exploration and modeling
+│   ├── german_credit_data.csv  # German credit dataset
+│   └── data_processing.csv     # Processed source data
+├── src/
+│   ├── data/                   # Ingestion and preprocessing
+│   ├── features/               # Feature engineering
+│   ├── model/                  # Training, evaluation, and registry
+│   └── visualization/          # Dataset and model visualizations
+├── fast_api/
+│   ├── app.py                  # FastAPI application
+│   ├── templates/              # Web interface
+│   ├── static/                 # CSS and JavaScript
+│   └── load_model_test.py      # Model-loading smoke test
+├── models/                     # Generated model and scaler artifacts
+├── datas/                      # Generated raw, interim, and processed data
+├── reports/
+│   ├── metrics.json            # Latest evaluation metrics
+│   └── experiment_info.json    # MLflow run and model metadata
+├── docs/                       # Sphinx documentation sources
+├── mlruns/                     # Local MLflow tracking files
+└── project_image/              # Project diagrams
 ```
 
-## 🚀 Features
+## ML Pipeline
 
-### Core Functionality
-- **Credit Risk Prediction**: Predict loan default probability using customer data
-- **Single Customer Assessment**: Web form for individual customer evaluation
-- **Real-time Processing**: Fast prediction with optimized model loading
-- **Comprehensive Feature Engineering**: Automated categorical encoding and scaling
+DVC defines the following stages:
 
-### Technical Features
-- **LSTM Neural Network**: Advanced RNN architecture for sequential data processing
-- **One-hot Encoding**: Proper handling of categorical variables
-- **Feature Scaling**: StandardScaler for consistent feature normalization
-- **Model Persistence**: Saved models and preprocessing pipelines
-- **Health Monitoring**: System status monitoring and diagnostics
+1. **Data ingestion** — reads the source CSV and creates train/test splits.
+2. **Data preprocessing** — cleans and prepares the split datasets.
+3. **Feature engineering** — encodes and scales features and creates model inputs.
+4. **Model training** — runs Optuna trials and trains an LSTM model.
+5. **Model evaluation** — calculates metrics and creates ROC, precision-recall, confusion-matrix, and prediction-distribution plots.
+6. **Model prediction** — generates predictions for test records.
+7. **Model registration** — registers the trained model with MLflow.
+8. **Production model management** — creates a production model artifact.
+9. **Data visualization** — creates exploratory data visualizations.
+10. **API model testing** — checks whether API model artifacts can be loaded.
+11. **Documentation** — builds the Sphinx documentation.
 
-### MLOps Pipeline (NEW)
-- **DVC Integration**: Complete data version control and reproducible ML pipeline
-- **Automated Workflow**: 9-stage pipeline from data ingestion to documentation
-- **Model Versioning**: Track model changes and performance over time
-- **Reproducible Experiments**: Consistent results across different environments
-- **Comprehensive Visualization**: Automated data analysis and reporting
+The pipeline entry point is `dvc.yaml`, with execution parameters in `params.yaml` and model settings in `config.yaml`.
 
-### Web Interface
-- **User-friendly Forms**: Intuitive input interface for customer data
-- **Real-time Validation**: Input validation with immediate feedback
-- **Results Display**: Clear risk assessment with probability scores
-- **Responsive Design**: Modern UI with CSS styling
+## Model
 
-### API Features
-- **RESTful API**: Complete API for programmatic access
-- **Health Check**: System status endpoint
-- **Single Prediction**: Individual customer assessment
-- **Error Handling**: Comprehensive error management
-- **Documentation**: Auto-generated API documentation
+The primary model is a TensorFlow/Keras recurrent neural network:
 
-### Testing & Quality Assurance (NEW)
-- **API Model Testing**: Automated model loading verification
-- **Pipeline Testing**: End-to-end pipeline validation
-- **Documentation Generation**: Automated Sphinx documentation
-- **Error Logging**: Comprehensive logging system
-- **Performance Monitoring**: Model performance tracking
+- configurable `LSTM` or `SimpleRNN` input layer;
+- 64 recurrent units by default;
+- configurable TanH/ReLU activations;
+- 30% dropout by default;
+- batch normalization;
+- dense layers;
+- sigmoid output for binary probability;
+- binary cross-entropy loss;
+- Adam optimizer;
+- early stopping and learning-rate reduction;
+- Optuna-based hyperparameter search.
 
-## 📊 Dataset
+Training preparation reshapes model input to `(samples, 24, 1)`.
 
-The project uses the German Credit Dataset containing 1000 loan applications with 20 attributes including:
+## Evaluation Results
 
-- **Demographics**: Age, sex, job type
-- **Financial**: Credit amount, duration, savings, checking accounts
-- **Housing**: Housing status (own, rent, free)
-- **Purpose**: Loan purpose (car, business, education, etc.)
+The latest saved test-set metrics are in `reports/metrics.json`:
 
-### Data Visualization (NEW)
-The DVC pipeline automatically generates comprehensive visualizations:
-- **Target Variable Distribution**: Risk distribution analysis
-- **Numeric Feature Distribution**: Age, credit amount, duration distributions
-- **Correlation Matrix**: Feature relationships and dependencies
-- **Feature Importance**: Most predictive features for credit risk
-- **Risk Analysis**: Age vs credit amount by risk level
-- **Dataset Comparison**: Train vs test set characteristics
+| Metric | Value |
+|---|---:|
+| Accuracy | 68.8% |
+| Precision | 68.8% |
+| Recall | 100.0% |
+| F1-score | 81.52% |
+| ROC AUC | 54.70% |
+| Specificity | 0.0% |
 
-All visualizations are saved in `reports/figures/` directory.
+Confusion matrix:
 
-![Generated Data Visualizations](project_image/credit_risk_1.jpg)
+|  | Predicted bad | Predicted good |
+|---|---:|---:|
+| **Actual bad** | 0 | 78 |
+| **Actual good** | 0 | 172 |
 
-*Sample visualization showing credit risk analysis patterns and insights*
+The current model predicts every test record as positive (good credit), so its 68.8% accuracy is only the class prior and is not evidence of good discrimination. Recall and F1 appear high because precision and specificity are not being considered together. ROC AUC is close to random. The model should not be used for real lending decisions until it is rebalanced, retrained, and validated on a representative holdout set.
 
-## 🛠️ Technology Stack
+## Technology Stack
 
-### Core Technologies
-- **Python 3.8+**: Primary programming language
-- **TensorFlow/Keras**: Deep learning framework
-- **scikit-learn**: Machine learning utilities
-- **Pandas**: Data manipulation and analysis
-- **NumPy**: Numerical computing
+- **Python** — pipeline implementation
+- **Pandas and NumPy** — data manipulation
+- **scikit-learn** — preprocessing and metrics
+- **TensorFlow/Keras** — recurrent neural network
+- **Optuna** — hyperparameter tuning
+- **MLflow** — experiment and model tracking
+- **DVC** — pipeline and data versioning
+- **FastAPI** — web API
+- **Jinja2** — HTML interface
+- **Uvicorn** — ASGI server
+- **Seaborn and Matplotlib** — visualization
+- **Sphinx** — documentation
 
-### Web Framework
-- **FastAPI**: Modern, fast web framework
-- **Jinja2**: Template engine for HTML rendering
-- **Uvicorn**: ASGI server
-
-### Data Processing
-- **StandardScaler**: Feature normalization
-- **One-hot Encoding**: Categorical variable handling
-- **Feature Engineering**: Automated preprocessing pipeline
-
-### Development Tools
-- **MLflow**: Machine learning lifecycle management
-- **Optuna**: Hyperparameter optimization
-- **Jupyter**: Interactive development environment
-- **YAML**: Configuration management
-
-## 🚦 Getting Started
+## Installation
 
 ### Prerequisites
-- Python 3.8 or higher
-- pip package manager
-- Virtual environment (recommended)
-- DVC (Data Version Control) for pipeline management
 
-### DVC Pipeline Setup (NEW)
-The project now includes a complete DVC pipeline for reproducible machine learning workflows:
+- Python 3.8 or newer
+- `pip`
+- Optional: DVC, MLflow, and Git
 
-1. **Install DVC**
+### Setup
+
 ```bash
-pip install dvc
-```
-
-2. **Initialize DVC (if not already done)**
-```bash
-dvc init
-```
-
-3. **Run the complete pipeline**
-```bash
-# Run all stages
-dvc repro
-
-# Or run individual stages
-dvc repro data_ingestion
-dvc repro model_training
-dvc repro data_visualization
-```
-
-4. **Pipeline Stages**
-- **Data Ingestion**: Split raw data into train/test sets
-- **Data Preprocessing**: Clean and prepare data
-- **Feature Engineering**: Create scaled features and encodings
-- **Model Training**: Train LSTM model with hyperparameter optimization
-- **Model Evaluation**: Generate performance metrics
-- **Model Prediction**: Create predictions on test data
-- **Model Registration**: Register model with MLflow
-- **Data Visualization**: Generate comprehensive plots and charts
-- **API Model Testing**: Test model loading functionality
-- **Documentation**: Build Sphinx documentation
-
-### Installation
-
-1. **Clone the repository**
-```bash
-git clone https://github.com/your-username/Credit-Risk-Modeling.git
+git clone https://github.com/alhasanmolla/Credit-Risk-Modeling.git
 cd Credit-Risk-Modeling
-```
 
-2. **Create virtual environment**
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
+python -m venv .venv
+source .venv/bin/activate
 
-3. **Install dependencies**
-```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-```
-
-4. **Install the package**
-```bash
 pip install -e .
 ```
 
-### Data Preparation
+On Windows:
 
-1. **Place datasets**: Put your training data in `data/raw/` directory
-2. **Configure parameters**: Update `params.yaml` and `config.yaml` as needed
-3. **Run preprocessing**: Execute data preprocessing pipeline
-
-### Model Training
-
-```bash
-# Navigate to src directory
-cd src
-
-# Run data ingestion
-python data/data_ingestion.py
-
-# Run feature engineering
-python features/feature_engineering.py
-
-# Train the model
-python model/train_model.py
-
-# Evaluate the model
-python model/model_evaluation.py
+```powershell
+.venv\Scripts\Activate.ps1
 ```
 
-### Web Application Deployment
+## Running the DVC Pipeline
 
-1. **Navigate to FastAPI directory**
+Install DVC first if it is not already available:
+
+```bash
+pip install dvc
+dvc repro
+```
+
+Run or reproduce an individual stage:
+
+```bash
+dvc repro data_ingestion
+dvc repro feature_engineering
+dvc repro model_training
+dvc repro model_evaluation
+```
+
+Display pipeline status:
+
+```bash
+dvc status
+dvc dag
+```
+
+Expected major artifacts include `models/rnn_model.h5`, `models/feature_scaler.pkl`, `reports/metrics.json`, `reports/experiment_info.json`, and `reports/predictions.csv`. Artifact availability depends on pipeline execution and DVC cache state.
+
+## Running the API
+
+The API must be started from the `fast_api` directory because relative template and model paths are repository-relative.
+
 ```bash
 cd fast_api
-```
-
-2. **Ensure model files are available**
-- `../models/rnn_model.h5` - Trained Keras model
-- `../models/feature_scaler.pkl` - Feature scaler
-
-3. **Start the application**
-```bash
 python app.py
 ```
 
-4. **Access the application**
-- Web Interface: `http://localhost:8000`
-- API Documentation: `http://localhost:8000/docs`
-- Health Check: `http://localhost:8000/health`
+The service starts at:
 
-## 📡 API Usage
+- Web interface: `http://localhost:8000`
+- Health check: `http://localhost:8000/health`
+- Swagger UI: `http://localhost:8000/docs`
+- API metadata: `http://localhost:8000/api/docs`
 
-### Health Check
+## API Endpoints
+
+### Health
+
 ```bash
 curl http://localhost:8000/health
 ```
 
-### Single Prediction
+### Single prediction
+
 ```bash
 curl -X POST "http://localhost:8000/predict/single" \
   -F "age=25" \
@@ -257,7 +261,8 @@ curl -X POST "http://localhost:8000/predict/single" \
   -F "purpose=car"
 ```
 
-### Response Format
+Example response shape:
+
 ```json
 {
   "status": "success",
@@ -267,123 +272,89 @@ curl -X POST "http://localhost:8000/predict/single" \
 }
 ```
 
-## ⚙️ Configuration
+No batch prediction endpoint is currently implemented in `fast_api/app.py`.
 
-### Model Parameters (`config.yaml`)
+## Configuration
+
+Default model settings are defined in `config.yaml`:
+
 ```yaml
-input_dim: 5000      # Input dimension for embedding layer
-epochs: 20           # Training epochs
-batch_size: 32       # Batch size for training
-units: 64            # LSTM units
-dropout: 0.3         # Dropout rate
-activation: tanh     # Activation function
-rnn_type: LSTM       # RNN architecture type
-lr: 0.001            # Learning rate
-clipnorm: 1.0        # Gradient clipping
-l2: 0.0001           # L2 regularization
-patience: 5          # Early stopping patience
+input_dim: 5000
+epochs: 20
+batch_size: 32
+units: 64
+dropout: 0.3
+activation: tanh
+rnn_type: LSTM
+lr: 0.001
+clipnorm: 1.0
+l2: 0.0001
+patience: 5
 ```
 
-### Data Parameters (`params.yaml`)
+`params.yaml` also controls the 25% test split and feature engineering:
+
 ```yaml
 data_ingestion:
-  test_size: 0.25    # Train-test split ratio
+  test_size: 0.25
 
 feature_engineering:
-  max_features: 50   # Maximum features for encoding
+  max_features: 50
 ```
 
-## 📈 Model Performance
+Training and evaluation scripts can differ from these defaults, so update both configuration files and `dvc.yaml` when changing a stage contract.
 
-The LSTM model achieves strong performance on credit risk prediction:
+## MLflow and Experiment Tracking
 
-- **Accuracy**: High prediction accuracy on test data
-- **Precision**: Low false positive rate for risk assessment
-- **Recall**: Effective identification of high-risk customers
-- **F1-Score**: Balanced performance metric
+Training and evaluation data can be sent to a local or configured MLflow tracking server. Settings are in `mlflow_config.yaml`.
 
-![LSTM Model Architecture](project_image/credit_risk_2.jpg)
+To start a local UI:
 
-*Deep learning architecture for credit risk prediction using LSTM neural networks*
+```bash
+mlflow ui
+```
 
-### Pipeline Outputs (NEW)
-The DVC pipeline generates comprehensive project artifacts:
-- **Trained Model**: `models/rnn_model.h5` - Production-ready LSTM model
-- **Feature Scaler**: `models/feature_scaler.pkl` - Preprocessing pipeline
-- **Performance Metrics**: `reports/metrics.json` - Model evaluation results
-- **Predictions**: `reports/predictions.csv` - Test set predictions
-- **Visualizations**: `reports/figures/` - Data analysis plots
-- **API Test Log**: `logs/api_test.log` - Model loading verification
-- **Documentation**: `docs/_build/html/` - Generated documentation
+Then open `http://localhost:5000`. The repository's `mlruns/` directory contains local run metadata when local tracking is used.
 
-## 🔧 Development Workflow
+## Known Limitations
 
-### Data Pipeline
-1. **Data Ingestion**: Load and validate raw data
-2. **Preprocessing**: Handle missing values and data types
-3. **Feature Engineering**: Create meaningful features and encodings
-4. **Data Splitting**: Train-validation-test split
-5. **Scaling**: Normalize numerical features
+- The FastAPI application uses a randomized mock model instead of the trained TensorFlow artifact.
+- The latest model exhibits severe class imbalance and zero true negatives.
+- The API scale and model feature contract are not fully synchronized.
+- The API README contains several endpoints that are not implemented.
+- Model and scaler artifacts may not be present unless the DVC pipeline has been run.
+- The pipeline includes platform-specific documentation commands.
+- This project is for research and education, not production lending decisions.
 
-### Model Development
-1. **Architecture Design**: LSTM network configuration
-2. **Training**: Model training with early stopping
-3. **Evaluation**: Performance metrics and validation
-4. **Optimization**: Hyperparameter tuning with Optuna
-5. **Persistence**: Save model and preprocessing artifacts
+## Development and Testing
 
-### Deployment
-1. **Model Loading**: Efficient model initialization
-2. **API Development**: FastAPI endpoints
-3. **Web Interface**: User-friendly frontend
-4. **Testing**: Endpoint validation and error handling
-5. **Monitoring**: Health checks and logging
+Useful repository scripts include:
 
-## 🐛 Error Handling
+```bash
+python test_environment.py
+python fast_api/load_model_test.py
+```
 
-The application includes comprehensive error handling for:
-- **Missing Model Files**: Graceful degradation with clear error messages
-- **Invalid Input Data**: Input validation and sanitization
-- **Network Errors**: Connection timeout and retry mechanisms
-- **File Upload Issues**: CSV format validation and size limits
-- **Prediction Failures**: Error propagation with detailed logging
+Run DVC stages for end-to-end validation:
 
-## 🔒 Security Considerations
+```bash
+dvc repro
+```
 
-- **Input Validation**: All user inputs are validated and sanitized
-- **File Upload Restrictions**: Only CSV files are accepted
-- **Error Message Sanitization**: Prevent information leakage
-- **CORS Configuration**: Proper cross-origin resource sharing setup
+When extending the project, add tests for preprocessing, model shape, metrics, API responses, and artifact loading before enabling it for any production-like use.
 
-## 📊 Monitoring and Logging
+## Contributing
 
-- **Health Monitoring**: Continuous system status monitoring
-- **Performance Logging**: Request/response time tracking
-- **Error Logging**: Detailed error information for debugging
-- **Model Performance**: Prediction confidence and accuracy tracking
+Contributions are welcome:
 
-## 🤝 Contributing
+1. Fork the repository.
+2. Create a feature branch.
+3. Make and test your changes.
+4. Update documentation and configuration as needed.
+5. Open a pull request.
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+Please include reproduction steps and test results for bug fixes or model changes.
 
-## 📄 License
+## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- German Credit Dataset for providing the foundation data
-- TensorFlow and scikit-learn communities for excellent ML tools
-- FastAPI team for the outstanding web framework
-
-## 📞 Contact
-
-For questions or support, please open an issue in the GitHub repository.
-
----
-
-**Note**: This is an end-to-end industrial-level project designed for production deployment with comprehensive testing, monitoring, and error handling capabilities.
+This project is licensed under the [MIT License](LICENSE).
